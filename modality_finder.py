@@ -299,7 +299,45 @@ def ncct_identifier(mdata,
     mdata['likely_ncct'] = likely_ncct
     return mdata
 
+
+def dsa_identifier(mdata,
+                    incl_descr=[*DSA_description],
+                    modality=['DSA', 'XA'],
+                    excl_description=[]#['sag', *EXCLUSION_description, *NCCT_BONE_description,*DE_description],
+                    ):
+
+    if isinstance(mdata, pd.Series):
+        mdata = mdata.to_frame().T
+
+    likely_dsa = []
+    i = 1
+    for __, row in mdata.iterrows():
+        try:
+            # if row.get("nfiles", min_files + 100) < min_files:
+            #     likely_.append(False)
+            #     continue
+            if row.get('Modality', '') in modality:
+                if any([sde.lower() in row['StudyDescription'].lower() for sde in excl_description]):
+                    likely_dsa.append(False)
+                    continue
+                elif any([sde.lower() in row['StudyDescription'].lower() for sde in incl_descr]):
+                    likely_dsa.append(f'DSA_{i}')
+                    i += 1
+                    continue
+                else:
+                    likely_dsa.append(False)
+                    continue
+            else:
+                likely_dsa.append(False)
+                continue
+        except Exception as e:
+            likely_dsa.append(False)
+    mdata['likely_dsa'] = likely_dsa
+    return mdata
+
 if __name__ == "__main__":
     args = get_general_args()
+
+    #RAPID CBV/TMAX or colored
 
     print(1)

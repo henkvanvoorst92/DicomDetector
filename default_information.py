@@ -50,9 +50,10 @@ NCCT_description = ['zonder contrast', 'blanco', '11912593', 'schedel', 'cerebru
                     'cerebr spi', 'mpr cer spi', 'brein b', 'vnc 5', 'ce 5', 'head wo', 'Non enhanced Brain', 'non con head',
                     'axial head std', 'ROUTINE HEAD STD',
                     ]
+
 CTP_description = ['perfusie', 'perfusion', 'ctp', 'smart prep', 'perf', '5 AX, iDose (3)', 'vpct']
 DSA_description = ['strokebehandeling', 'cerebral', 'lao', 'carotis', 'bronchialis', '4f', 'fluor', 'vfr',
-                   'fps']
+                   'fps', 'angio']
 DWI_description_excl = ['asl', 'fmri', 'qsm', 'cor', 'sag', 'pjn', 'perf', 'cine', 'ivim', 'dti', 'pwi', 'swi']
 PERF_description_excl = ['asl', 'fmri', 'qsm', 'cor', 'pjn', 'cine', 'ivim', 'dti', 'swi']
 

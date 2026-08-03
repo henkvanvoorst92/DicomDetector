@@ -11,7 +11,7 @@ warnings.filterwarnings("ignore")
 from metadata import complete_tag_values, get_tag_value
 from multiframe import n_same_position_from_dicom
 from datetimeadjust import get_datetime_column, pd_redo_timestamp
-from modality_finder import dwi_identifier, perf_identifier, ncct_identifier, cta_identifier
+from modality_finder import dwi_identifier, perf_identifier, ncct_identifier, cta_identifier, dsa_identifier
 from utils import combine_excel_files, make_columns_unique, write_excel_chunks, image_path4improc
 from utils import get_general_args
 from multiprocessing import Pool
@@ -128,6 +128,8 @@ def all_series_of_ID(ID, p_in, f_out=None, file_limits=(0, 1e6), multipos_limits
         mdata = ncct_identifier(mdata)
         # CTA identifier
         mdata = cta_identifier(mdata)
+        # DSA
+        mdata = dsa_identifier(mdata)
 
         if f_out is not None:
             if f_out.endswith('.xlsx'):
@@ -199,6 +201,18 @@ def get_full_combined(dir_outputs, f_out=None, incl_string='_metadata.xlsx', red
 
     pic_out = f_out.replace('.xlsx', '.pic')
     df = pd.read_pickle(pic_out) if os.path.exists(pic_out) else None
+
+    p_ids = os.path.join(os.path.dirname(dir_outputs), 'Missing Case IDs.xlsx')
+    missIDs = pd.read_excel(p_ids)['pt_id']
+    tmp = df[(df['ID'].isin(missIDs)) & (df['likely_dsa'] != False)]
+    import shutil
+    dir_to = '/Volumes/Expansion/neeharika/DSA_missing'
+    for ID, tmp2 in tqdm(tmp.groupby('ID'), desc='fetching DSAs'):
+        pid = os.path.join(dir_to, ID)
+        os.makedirs(pid, exist_ok=True)
+        for scandir in tmp2['scandir']:
+            new_scandir = pid + scandir.split(ID)[1]
+            shutil.copytree(scandir, new_scandir, dirs_exist_ok=True)
     #df.index = df['ID']
     # if len(df) > 20e3:
     #     new_dir = os.path.join(os.path.dirname(f_out), '{}_chunks'.format(os.path.basename(f_out).split('.')[0]))
@@ -223,13 +237,14 @@ def get_full_combined(dir_outputs, f_out=None, incl_string='_metadata.xlsx', red
                 tmp = perf_identifier(tmp, n_same_pos=(14, 1e6))
                 tmp = ncct_identifier(tmp)
                 tmp = cta_identifier(tmp)
+                tmp = dsa_identifier(tmp)
                 out.append(tmp)
             df = pd.concat(out, ignore_index=True)
 
         #labels set on baseline and followup timepoint
         print(f'Adding baseline and followup labels to combined metadata in \n{f_out}')
         time_cols = ['femoral_sheath_time', 'receiving_arrival_time', 'time_recognized' ]
-        f_timedata = os.path.join(os.path.dirname(f_out), 'LVO_labels_2026-07-13_1036.csv')
+        f_timedata = os.path.join(os.path.dirname(f_out), 'LVOCohortStudy-07312026.csv')
         timedata = pd.read_csv(f_timedata, index_col='ID')
         timedata['time_source'] = timedata[time_cols].notna().idxmax(axis=1)
         #timedata = pd.read_excel(f_timedata).drop_duplicates(subset='id', keep='first').set_index('id')
